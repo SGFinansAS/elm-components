@@ -37,6 +37,7 @@ module Nordea.Resources.Colors exposing
     , withAlpha
     , yellow
     , yellowStatus
+    , yellowStatusLight
     )
 
 import Css
@@ -208,6 +209,11 @@ redStatus =
 yellow : Color
 yellow =
     hex "#FFE183"
+
+
+yellowStatusLight : Color
+yellowStatusLight =
+    hex "#FFF1C8"
 
 
 yellowStatus : Color
