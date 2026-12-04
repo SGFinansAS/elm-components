@@ -1,5 +1,8 @@
 module Stories.Status exposing (stories)
 
+import Css exposing (backgroundColor)
+import Html.Styled as Html
+import Html.Styled.Attributes exposing (css)
 import Nordea.Components.Status as Status
 import Nordea.Resources.Colors as Color
 import UIExplorer exposing (UI)
@@ -40,6 +43,10 @@ stories =
           )
         , ( "Small Mixed"
           , \_ -> Status.smallPartiallyFilled "Control prerequisites" Color.yellowStatus 60.0 []
+          , {}
+          )
+        , ( "Small Mixed dark background"
+          , \_ -> Html.div [ css [ backgroundColor Color.deepBlue ] ] [ Status.smallPartiallyFilled "Control prerequisites" Color.yellowStatus 60.0 [] ]
           , {}
           )
         ]
