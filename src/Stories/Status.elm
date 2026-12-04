@@ -50,7 +50,7 @@ stories =
           , {}
           )
         , ( "Small Mixed dark background"
-          , \_ -> Html.div [ css [ backgroundColor Color.deepBlue ] ] [ Status.smallPartiallyFilled "Control prerequisites" Color.yellowStatus 60.0 [] ]
+          , \_ -> Html.div [ css [ backgroundColor Color.deepBlue ] ] [ Status.smallPartiallyFilled "Control prerequisites" Color.yellowStatus Color.yellowStatusLight 60.0 [] ]
           , {}
           )
         ]
