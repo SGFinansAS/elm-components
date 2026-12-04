@@ -1,7 +1,6 @@
 module Stories.Status exposing (stories)
 
 import Css exposing (backgroundColor)
-import Css.Transitions exposing (background)
 import Html.Styled as Html
 import Html.Styled.Attributes exposing (css)
 import Nordea.Components.Status as Status
