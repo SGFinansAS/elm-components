@@ -39,7 +39,7 @@ stories =
           , {}
           )
         , ( "Small Mixed"
-          , \_ -> Status.smallPartiallyFilled "Control prerequisites" Color.yellowStatus 60.0 []
+          , \_ -> Status.smallPartiallyFilled "Control prerequisites" Color.yellowStatus Color.yellowStatusLight 60.0 []
           , {}
           )
         ]
