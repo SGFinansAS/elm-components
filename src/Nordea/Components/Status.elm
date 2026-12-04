@@ -154,6 +154,6 @@ partiallyFilled text colorDone pctDone =
     view text (TwoColors colorDone (colorDone |> Color.withAlpha 0.4) pctDone) False
 
 
-smallPartiallyFilled : String -> Color -> Float -> List (Attribute msg) -> Html msg
-smallPartiallyFilled text colorDone pctDone attrs =
-    view text (TwoColors colorDone (colorDone |> Color.withAlpha 0.4) pctDone) True attrs
+smallPartiallyFilled : String -> Color -> Color -> Float -> List (Attribute msg) -> Html msg
+smallPartiallyFilled text colorDone colorNotDone pctDone attrs =
+    view text (TwoColors colorDone colorNotDone pctDone) True attrs
