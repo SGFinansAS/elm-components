@@ -26,15 +26,15 @@ jobs:
             file: front/elm-git.json
             branch: master
 
-          - repository: SGFinansAS/repo-b
-            file: elm-git.json
-            branch: main
-
-          - repository: SGFinansAS/repo-c
-            file: frontend/elm-git.json
+          - repository: SGFinansAS/Esign
+            file: src/frontend/elm-git.json
             branch: master
 
-          - repository: SGFinansAS/repo-d
+          - repository: SGFinansAS/Kundeportalen
+            file: elm-git.json
+            branch: master
+
+          - repository: SGFinansAS/Partnerhub
             file: elm-git.json
             branch: master
 
