@@ -1,0 +1,195 @@
+name: Update elm-components dependencies
+
+on:
+  push:
+    branches: [master]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+  pull-requests: read
+
+concurrency:
+  group: update-elm-components
+  cancel-in-progress: false
+
+jobs:
+  update-dependency:
+    name: Update ${{ matrix.repository }}
+    runs-on: ubuntu-latest
+
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - repository: SGFinansAS/FinansFront
+            file: front/elm-git.json
+            branch: master
+
+          - repository: SGFinansAS/Esign
+            file: src/frontend/elm-git.json
+            branch: master
+
+          - repository: SGFinansAS/Kundeportalen
+            file: elm-git.json
+            branch: master
+
+          - repository: SGFinansAS/Partnerhub
+            file: elm-git.json
+            branch: master
+
+    steps:
+      - name: Checkout target repository
+        uses: actions/checkout@v6
+        with:
+          repository: ${{ matrix.repository }}
+          ref: ${{ matrix.branch }}
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+
+      - name: Update dependency and generate PR description
+        uses: actions/github-script@v8
+        id: update
+        env:
+          DEPENDENCY_FILE: ${{ matrix.file }}
+        with:
+          script: |
+            const fs = require('fs');
+
+            const file = process.env.DEPENDENCY_FILE;
+            const dependency = 'https://github.com/SGFinansAS/elm-components.git';
+            const config = JSON.parse(fs.readFileSync(file, 'utf8'));
+
+            const oldSha = config['git-dependencies'].direct[dependency];
+
+            if (!oldSha) {
+              throw new Error(`Dependency not found in ${file}`);
+            }
+
+            // Get the latest commit on elm-components/master.
+            const { data: branch } = await github.rest.repos.getBranch({
+              ...context.repo,
+              branch: 'master'
+            });
+
+            const newSha = branch.commit.sha;
+
+            if (newSha.startsWith(oldSha)) {
+              core.info('Already up to date');
+              core.setOutput('changed', 'false');
+              return;
+            }
+
+            // Resolve the currently pinned short SHA.
+            const { data: oldCommit } = await github.rest.repos.getCommit({
+              ...context.repo,
+              ref: oldSha
+            });
+
+            // Find all commits since the currently pinned SHA.
+            const commits = [];
+
+            for (let page = 1; ; page++) {
+              const { data, headers } = await github.rest.repos.compareCommitsWithBasehead({
+                ...context.repo,
+                basehead: `${oldCommit.sha}...${newSha}`,
+                per_page: 100,
+                page
+              });
+
+              if (page === 1 && data.status !== 'ahead') {
+                throw new Error(`Unexpected comparison status: ${data.status}`);
+              }
+
+              commits.push(...data.commits);
+
+              if (!headers.link?.includes('rel="next"')) {
+                break;
+              }
+            }
+
+            // Find all merged PRs associated with the commits.
+            const pullRequests = new Map();
+            const directCommits = [];
+
+            for (const commit of commits) {
+              const associated = await github.paginate(
+                github.rest.repos.listPullRequestsAssociatedWithCommit,
+                {
+                  ...context.repo,
+                  commit_sha: commit.sha
+                }
+              );
+
+              const merged = associated.filter(
+                pr => pr.merged_at && pr.base.ref === 'master'
+              );
+
+              if (merged.length === 0) {
+                directCommits.push(commit);
+              }
+
+              for (const pr of merged) {
+                pullRequests.set(pr.number, pr);
+              }
+            }
+
+            // Sort PRs by merge date, newest first.
+            const prs = [...pullRequests.values()].sort(
+              (a, b) => new Date(b.merged_at) - new Date(a.merged_at)
+            );
+
+            // Use the latest merged PR's title.
+            const title = 'Update elm-components: ' + (
+              prs[0]?.title ??
+              commits.at(-1).commit.message.split('\n')[0]
+            );
+
+            const shortSha = newSha.slice(0, 7);
+            const repoUrl = `https://github.com/${context.repo.owner}/${context.repo.repo}`;
+
+            // Include links and descriptions for all merged PRs.
+            const body = [
+              `Updates elm-components from \`${oldSha}\` to \`${shortSha}\`.`,
+
+              `[Compare changes](${repoUrl}/compare/${oldSha}...${newSha})`,
+
+              ...prs.map(pr => [
+                `## ${pr.title}`,
+                `[${context.repo.owner}/${context.repo.repo}#${pr.number}](${pr.html_url})`,
+                pr.body || '_No description provided._'
+              ].join('\n\n')),
+
+              ...(directCommits.length ? [
+                '## Other commits',
+                ...directCommits.map(c =>
+                  `- [${c.sha.slice(0, 7)}](${c.html_url}) ${c.commit.message.split('\n')[0]}`
+                )
+              ] : [])
+            ].join('\n\n');
+
+            // Update elm-git.json.
+            config['git-dependencies'].direct[dependency] = shortSha;
+
+            fs.writeFileSync(
+              file,
+              JSON.stringify(config, null, 4) + '\n'
+            );
+
+            core.info(`Updated ${file}: ${oldSha} -> ${shortSha}`);
+
+            core.setOutput('changed', 'true');
+            core.setOutput('title', title.slice(0, 256));
+            core.setOutput('body', body);
+
+      - name: Create pull request
+        if: steps.update.outputs.changed == 'true'
+        uses: peter-evans/create-pull-request@v8
+        with:
+          token: ${{ secrets.CROSS_REPO_TOKEN }}
+          branch: automated/update-elm-components
+          base: ${{ matrix.branch }}
+          add-paths: ${{ matrix.file }}
+          commit-message: ${{ steps.update.outputs.title }}
+          title: ${{ steps.update.outputs.title }}
+          body: ${{ steps.update.outputs.body }}
+          delete-branch: true
